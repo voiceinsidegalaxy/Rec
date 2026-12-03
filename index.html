@@ -3,477 +3,194 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  
   <link rel="apple-touch-icon" href="Rec.png">
   <link rel="icon" type="image/png" href="Rec.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Диктофон">
-  <meta name="application-name" content="Диктофон">
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  
   <title>Диктофон</title>
-  
-  <script>
-    document.documentElement.className = localStorage.getItem('theme') || 'dark';
-  </script>
-
+  <script>document.documentElement.className = localStorage.getItem('theme') || 'dark';</script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { 
-      --radius-pill: 999px; 
-      --radius-card: 24px; 
-      --anim-speed: 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
-      --accent-red: #FF3B30;
-      --accent-red-dim: rgba(255, 59, 48, 0.15);
-    }
+    :root { --radius-pill: 999px; --radius-card: 24px; --anim-speed: 0.3s cubic-bezier(0.25, 0.1, 0.25, 1); --accent-red: #FF3B30; }
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html { touch-action: manipulation; }
-    html.dark, html.light { transition: background-color 0.5s ease, color 0.5s ease; }
-    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; min-height: 100vh; width: 100%; overflow-x: hidden; }
+    body { font-family: 'Inter', sans-serif; min-height: 100vh; background: var(--bg); color: var(--text); transition: 0.5s; }
+    html.dark { --bg: #000; --text: #fff; --glass: rgba(28,28,30,0.65); --border: rgba(255,255,255,0.12); }
+    html.light { --bg: #f5f5f5; --text: #000; --glass: rgba(255,255,255,0.55); --border: rgba(0,0,0,0.08); }
+    
+    .app-container { max-width: 600px; margin: 0 auto; padding: 24px; min-height: 100vh; display: flex; flex-direction: column; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
+    
+    .btn-icon { width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--glass); backdrop-filter: blur(10px); cursor: pointer; display: flex; align-items: center; justify-content: center; color: inherit; transition: 0.2s; }
+    .btn-icon:active { transform: scale(0.9); }
+    .btn-record-main { width: 70px; height: 70px; background: var(--accent-red); box-shadow: 0 4px 20px rgba(255, 59, 48, 0.4); }
+    .btn-record-main svg { fill: #fff; width: 30px; height: 30px; }
 
-    html.dark { background-color: #000; color: #fff; }
-    html.dark .glass { background: rgba(28,28,30,0.65); backdrop-filter: blur(25px) saturate(150%); -webkit-backdrop-filter: blur(25px) saturate(150%); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1); }
-    html.dark .accent-text { color: var(--accent-red); }
-    html.dark .icon-stroke { stroke: #fff; }
-    html.dark .icon-fill { fill: #fff; }
+    .list { flex: 1; overflow-y: auto; }
+    .card { background: var(--glass); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 16px; transition: 0.2s; }
+    .card:hover { transform: translateY(-2px); }
+    
+    .play-btn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 59, 48, 0.15); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .play-btn svg { fill: var(--accent-red); width: 16px; height: 16px; margin-left: 2px; }
+    .play-btn.playing svg { margin-left: 0; }
 
-    html.light { background: linear-gradient(135deg, #f5f5f5 0%, #ffffff 50%, #fafafa 100%); color: #000; }
-    html.light .glass { background: rgba(255,255,255,0.55); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 8px 32px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.8); }
-    html.light .accent-text { color: #E63946; }
-    html.light .icon-stroke { stroke: #000; }
-    html.light .icon-fill { fill: #000; }
+    .info { flex: 1; min-width: 0; }
+    .name { font-weight: 600; font-size: 17px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .name:hover { text-decoration: underline; text-decoration-color: var(--accent-red); }
+    .meta { font-size: 13px; opacity: 0.5; }
 
-    .hidden { display: none !important; }
-    .app-container { min-height: 100vh; position: relative; z-index: 1; display: flex; flex-direction: column; }
-    .screen { flex: 1; padding: 24px; display: flex; flex-direction: column; position: relative; }
-    
-    .header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; margin-top: 10px; position: relative; z-index: 10; }
-    .header-title { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
-    .header-actions { display: flex; gap: 14px; align-items: center; }
-    
-    .icon-btn { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 24px; cursor: pointer; transition: all var(--anim-speed); border: none; background: transparent; color: inherit; }
-    .icon-btn:hover { transform: translateY(-2px); }
-    .icon-btn:active { transform: scale(0.95); }
+    .actions { display: flex; gap: 8px; }
+    .del-btn { background: transparent; border: none; cursor: pointer; opacity: 0.5; padding: 8px; }
+    .del-btn:hover { opacity: 1; color: var(--accent-red); }
 
-    .record-btn-main {
-      width: 72px; height: 72px; border-radius: 50%;
-      background: var(--accent-red); border: none; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 20px rgba(255, 59, 48, 0.4);
-      transition: all var(--anim-speed);
-    }
-    .record-btn-main:active { transform: scale(0.9); }
-    .record-btn-main svg { width: 32px; height: 32px; fill: #fff; }
+    /* Recorder Overlay */
+    .overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: translateY(100%); transition: 0.4s cubic-bezier(0.25, 0.1, 0.25, 1); }
+    .overlay.active { transform: translateY(0); }
+    .timer { font-size: 72px; font-weight: 200; font-variant-numeric: tabular-nums; margin-bottom: 40px; }
+    .pulse { width: 100px; height: 100px; border-radius: 50%; background: var(--accent-red); position: relative; }
+    .pulse::before, .pulse::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 50%; background: var(--accent-red); animation: pulse 2s infinite; opacity: 0; }
+    .pulse::after { animation-delay: 1s; }
+    @keyframes pulse { 0% { transform: scale(0.8); opacity: 0.7; } 100% { transform: scale(2.5); opacity: 0; } }
+    .stop-btn { margin-top: 60px; width: 60px; height: 60px; border-radius: 16px; background: rgba(128,128,128,0.2); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .stop-btn svg { fill: currentColor; width: 24px; height: 24px; }
 
-    .records-list { flex: 1; overflow-y: auto; padding-bottom: 40px; }
-    
-    .record-card { 
-      padding: 16px 20px; margin-bottom: 12px; border-radius: var(--radius-card); 
-      cursor: pointer; transition: transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
-      display: flex; align-items: center; gap: 16px;
-    }
-    .record-card:hover { transform: translateY(-2px); }
-    .record-card:active { transform: scale(0.98); }
-    
-    .record-play-btn {
-      width: 40px; height: 40px; border-radius: 50%;
-      background: var(--accent-red-dim); display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0; transition: all var(--anim-speed); border: none;
-    }
-    .record-play-btn svg { width: 16px; height: 16px; fill: var(--accent-red); margin-left: 2px; }
-    .record-play-btn.playing svg { margin-left: 0; }
-    
-    .record-info { flex: 1; min-width: 0; }
-    .record-name { font-size: 17px; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .record-meta { font-size: 13px; opacity: 0.5; display: flex; gap: 8px; }
-    
-    .record-actions { display: flex; gap: 8px; }
-    .action-btn {
-      width: 36px; height: 36px; border-radius: 18px; border: none;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
-      transition: all var(--anim-speed); background: transparent; color: inherit;
-    }
-    .action-btn:hover { background: rgba(128,128,128,0.1); }
-    .action-btn svg { width: 18px; height: 18px; stroke: currentColor; opacity: 0.6; fill: none; stroke-width: 2; }
-    .action-btn.delete:hover { background: rgba(255,59,48,0.1); }
-    .action-btn.delete:hover svg { stroke: var(--accent-red); opacity: 1; }
-
-    .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; }
-    .empty-icon { width: 80px; height: 80px; margin-bottom: 20px; opacity: 0.2; }
-    .empty-title { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
-    .empty-subtitle { font-size: 14px; opacity: 0.5; }
-
-    .recorder-screen { 
-      position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 100; 
-      display: flex; flex-direction: column; background: transparent;
-      transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
-    }
-    .recorder-screen.active { transform: translateY(0); }
-    .recorder-bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; }
-    
-    .recorder-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; position: relative; z-index: 10; }
-    .recorder-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; z-index: 5; padding: 24px; }
-    .timer-display { font-size: 64px; font-weight: 200; font-variant-numeric: tabular-nums; letter-spacing: -2px; margin-bottom: 40px; }
-    
-    .pulse-container { position: relative; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; }
-    .pulse-ring { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: var(--accent-red); opacity: 0; }
-    .recording .pulse-ring { animation: pulse 2s cubic-bezier(0.25, 0.1, 0.25, 1) infinite; }
-    .recording .pulse-ring:nth-child(2) { animation-delay: 0.5s; }
-    .recording .pulse-ring:nth-child(3) { animation-delay: 1s; }
-    
-    @keyframes pulse {
-      0% { transform: scale(0.8); opacity: 0.6; }
-      100% { transform: scale(2.5); opacity: 0; }
-    }
-    
-    .stop-btn {
-      width: 64px; height: 64px; border-radius: 16px; background: rgba(128,128,128,0.2);
-      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: all var(--anim-speed); z-index: 10; color: inherit;
-    }
-    .stop-btn:active { transform: scale(0.9); background: rgba(128,128,128,0.3); }
-    .stop-btn svg { width: 24px; height: 24px; fill: currentColor; }
-
-    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; z-index: 200; background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); }
-    .modal-content { border-radius: 24px; padding: 32px; text-align: center; width: 85%; max-width: 320px; }
-    .modal-title { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
-    .modal-subtitle { font-size: 14px; opacity: 0.6; margin-bottom: 24px; line-height: 1.4; }
-    .modal-buttons { display: flex; flex-direction: column; gap: 10px; }
-    .modal-btn { padding: 16px 20px; border-radius: var(--radius-pill); font-size: 16px; font-weight: 600; cursor: pointer; border: none; transition: all var(--anim-speed); width: 100%; }
-    .modal-btn:active { transform: scale(0.96); }
-    .modal-btn-danger { background: var(--accent-red); color: #fff; }
-    .modal-btn-secondary { background: rgba(128,128,128,0.15); color: inherit; }
-
-    .svg-icon { width: 24px; height: 24px; display: block; }
-    .svg-sm { width: 22px; height: 22px; }
+    .empty { text-align: center; margin-top: 100px; opacity: 0.3; }
   </style>
 </head>
 <body>
-
   <div class="app-container">
-    <div class="screen" id="scr-main">
-      <div class="header-row">
-        <h1 class="header-title accent-text">Диктофон</h1>
-        <div class="header-actions">
-          <button class="icon-btn glass" id="btn-theme">
-            <svg class="svg-icon svg-sm" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="5" class="icon-stroke" stroke-width="2"/>
-              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" class="icon-stroke" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-          </button>
-          <button class="record-btn-main" id="btn-start-record">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <div class="records-list" id="recordsList"></div>
-      
-      <div class="empty-state hidden" id="emptyState">
-        <svg class="empty-icon" viewBox="0 0 24 24" fill="none">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" class="icon-stroke" stroke-width="2"/>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" class="icon-stroke" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <div class="empty-title">Нет записей</div>
-        <div class="empty-subtitle">Нажмите красную кнопку, чтобы начать</div>
+    <div class="header">
+      <h1>Диктофон</h1>
+      <div style="display:flex; gap:12px;">
+        <button class="btn-icon" id="themeBtn">🌓</button>
+        <button class="btn-icon btn-record-main" id="startBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg></button>
       </div>
     </div>
+    <div class="list" id="list"></div>
+    <div class="empty" id="empty">Нажмите красную кнопку, чтобы начать</div>
   </div>
 
-  <div class="recorder-screen" id="scr-recorder">
-    <div class="recorder-bg glass"></div>
-    <div class="recorder-toolbar">
-      <button class="icon-btn" id="btn-cancel-record">
-        <svg class="svg-icon svg-sm" viewBox="0 0 24 24" fill="none">
-          <path d="M15 18l-6-6 6-6" class="icon-stroke" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-      <div style="font-size: 17px; font-weight: 600;">Новая запись</div>
-      <div style="width: 40px;"></div>
-    </div>
-    
-    <div class="recorder-content" id="recorderContent">
-      <div class="timer-display" id="timerDisplay">00:00</div>
-      <div class="pulse-container">
-        <div class="pulse-ring"></div>
-        <div class="pulse-ring"></div>
-        <div class="pulse-ring"></div>
-        <button class="stop-btn" id="btn-stop-record">
-          <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay hidden" id="modal-delete">
-    <div class="modal-content glass">
-      <div class="modal-title">Удалить запись?</div>
-      <div class="modal-subtitle">Это действие нельзя отменить</div>
-      <div class="modal-buttons">
-        <button class="modal-btn modal-btn-danger" id="btn-confirm-delete">Удалить</button>
-        <button class="modal-btn modal-btn-secondary" id="btn-cancel-delete">Отмена</button>
-      </div>
-    </div>
+  <div class="overlay" id="recorder">
+    <div class="timer" id="timer">00:00</div>
+    <div class="pulse"></div>
+    <button class="stop-btn" id="stopBtn"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
   </div>
 
   <script>
-    const $ = (id) => document.getElementById(id);
-    let currentTheme = localStorage.getItem('theme') || 'dark';
-    document.documentElement.className = currentTheme;
+    // --- DB & STATE ---
+    const DB_NAME = 'MusicianRecorder';
+    let db, mediaRecorder, chunks = [], startTime, timerInt, currentAudio;
 
-    $('btn-theme').onclick = () => {
-      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('theme', currentTheme);
-      document.documentElement.className = currentTheme;
+    // --- INIT DB ---
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore('recs', {keyPath: 'id'});
+    req.onsuccess = e => { db = e.target.result; render(); };
+
+    // --- THEME ---
+    document.getElementById('themeBtn').onclick = () => {
+      const t = document.documentElement.className === 'dark' ? 'light' : 'dark';
+      document.documentElement.className = t;
+      localStorage.setItem('theme', t);
     };
 
-    // ===== INDEXEDDB =====
-    const DB_NAME = 'VoiceRecorderDB';
-    const STORE_NAME = 'recordings';
-
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, 1);
-        request.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains(STORE_NAME)) {
-            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-          }
-        };
-        request.onsuccess = (e) => resolve(e.target.result);
-        request.onerror = (e) => reject(e.target.error);
-      });
-    }
-
-    async function saveRecording(id, blob, name, duration) {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put({ id, blob, name, duration, date: Date.now() });
-        tx.oncomplete = () => resolve();
-        tx.onerror = (e) => reject(e.target.error);
-      });
-    }
-
-    async function getAllRecordings() {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const request = tx.objectStore(STORE_NAME).getAll();
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = (e) => reject(e.target.error);
-      });
-    }
-
-    async function deleteRecording(id) {
-      const db = await openDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).delete(id);
-        tx.oncomplete = () => resolve();
-        tx.onerror = (e) => reject(e.target.error);
-      });
-    }
-
-    // ===== ЛОГИКА ЗАПИСИ =====
-    let mediaRecorder = null;
-    let audioChunks = [];
-    let recordStartTime = 0;
-    let timerInterval = null;
-    let isCancelled = false;
-    let currentAudio = null;
-    let deleteTargetId = null;
-
-    function formatTime(ms) {
-      const totalSeconds = Math.floor(ms / 1000);
-      const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
-      const s = (totalSeconds % 60).toString().padStart(2, '0');
-      return `${m}:${s}`;
-    }
-
-    function formatDate(timestamp) {
-      const date = new Date(timestamp);
-      return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    }
-
-    $('btn-start-record').onclick = async () => {
+    // --- RECORDING ---
+    document.getElementById('startBtn').onclick = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         mediaRecorder = new MediaRecorder(stream);
-        audioChunks = [];
-        isCancelled = false;
-
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data.size > 0) audioChunks.push(e.data);
-        };
-
-        mediaRecorder.onstop = async () => {
-          stream.getTracks().forEach(track => track.stop());
-          if (!isCancelled && audioChunks.length > 0) {
-            const blob = new Blob(audioChunks, { type: 'audio/webm' });
-            const duration = Date.now() - recordStartTime;
-            const id = Date.now().toString(36) + Math.random().toString(36).substr(2);
-            await saveRecording(id, blob, `Запись ${formatDate(Date.now())}`, duration);
-            renderRecords();
-          }
-          closeRecorder();
-        };
-
+        chunks = [];
+        mediaRecorder.ondataavailable = e => chunks.push(e.data);
+        mediaRecorder.onstop = saveRec;
         mediaRecorder.start();
-        recordStartTime = Date.now();
-        $('scr-recorder').classList.add('active');
-        $('recorderContent').classList.add('recording');
         
-        timerInterval = setInterval(() => {
-          $('timerDisplay').textContent = formatTime(Date.now() - recordStartTime);
-        }, 100);
-
-      } catch (err) {
-        alert('Нет доступа к микрофону. Проверьте разрешения в браузере.');
-      }
+        document.getElementById('recorder').classList.add('active');
+        startTime = Date.now();
+        timerInt = setInterval(() => {
+          const diff = Math.floor((Date.now() - startTime) / 1000);
+          document.getElementById('timer').innerText = `${String(Math.floor(diff/60)).padStart(2,'0')}:${String(diff%60).padStart(2,'0')}`;
+        }, 1000);
+      } catch(e) { alert('Нужен доступ к микрофону!'); }
     };
 
-    $('btn-stop-record').onclick = () => {
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    document.getElementById('stopBtn').onclick = () => {
+      if(mediaRecorder) mediaRecorder.stop();
+      document.getElementById('recorder').classList.remove('active');
+      clearInterval(timerInt);
+      document.getElementById('timer').innerText = "00:00";
     };
 
-    $('btn-cancel-record').onclick = () => {
-      isCancelled = true;
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-    };
-
-    function closeRecorder() {
-      $('scr-recorder').classList.remove('active');
-      $('recorderContent').classList.remove('recording');
-      clearInterval(timerInterval);
-      $('timerDisplay').textContent = '00:00';
-    }
-
-    // ===== ВОСПРОИЗВЕДЕНИЕ И РЕНДЕР =====
-    function stopCurrentAudio() {
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio = null;
-        document.querySelectorAll('.record-play-btn').forEach(btn => {
-          btn.classList.remove('playing');
-          btn.innerHTML = '<svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-        });
-      }
-    }
-
-    async function renderRecords() {
-      const records = await getAllRecordings();
-      const list = $('recordsList');
-      const empty = $('emptyState');
-
-      if (records.length === 0) {
-        list.classList.add('hidden');
-        empty.classList.remove('hidden');
-        return;
-      }
-
-      list.classList.remove('hidden');
-      empty.classList.add('hidden');
-      list.innerHTML = '';
-
-      records.sort((a, b) => b.date - a.date).forEach(rec => {
-        const card = document.createElement('div');
-        card.className = 'record-card glass';
-        
-        const playBtn = document.createElement('button');
-        playBtn.className = 'record-play-btn';
-        playBtn.innerHTML = '<svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-        
-        playBtn.onclick = (e) => {
-          e.stopPropagation();
-          if (currentAudio && currentAudio.dataset.id === rec.id) {
-            if (currentAudio.paused) {
-              currentAudio.play();
-              playBtn.classList.add('playing');
-              playBtn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
-            } else {
-              currentAudio.pause();
-              playBtn.classList.remove('playing');
-              playBtn.innerHTML = '<svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-            }
-          } else {
-            stopCurrentAudio();
-            const url = URL.createObjectURL(rec.blob);
-            currentAudio = new Audio(url);
-            currentAudio.dataset.id = rec.id;
-            currentAudio.play();
-            playBtn.classList.add('playing');
-            playBtn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
-            
-            currentAudio.onended = () => {
-              playBtn.classList.remove('playing');
-              playBtn.innerHTML = '<svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-              currentAudio = null;
-            };
-          }
-        };
-
-        const info = document.createElement('div');
-        info.className = 'record-info';
-        info.innerHTML = `
-          <div class="record-name">${rec.name}</div>
-          <div class="record-meta">
-            <span>${formatDate(rec.date)}</span>
-            <span>•</span>
-            <span>${formatTime(rec.duration)}</span>
-          </div>
-        `;
-
-        const actions = document.createElement('div');
-        actions.className = 'record-actions';
-        
-        const delBtn = document.createElement('button');
-        delBtn.className = 'action-btn delete';
-        delBtn.innerHTML = '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
-        delBtn.onclick = (e) => {
-          e.stopPropagation();
-          deleteTargetId = rec.id;
-          $('modal-delete').classList.remove('hidden');
-        };
-
-        actions.appendChild(delBtn);
-        card.appendChild(playBtn);
-        card.appendChild(info);
-        card.appendChild(actions);
-        list.appendChild(card);
+    function saveRec() {
+      const blob = new Blob(chunks, {type: 'audio/webm'});
+      const tx = db.transaction('recs', 'readwrite');
+      tx.objectStore('recs').add({
+        id: Date.now().toString(),
+        blob: blob,
+        name: `Запись ${new Date().toLocaleTimeString()}`,
+        date: Date.now()
       });
+      tx.oncomplete = render;
     }
 
-    // ===== УДАЛЕНИЕ =====
-    $('btn-confirm-delete').onclick = async () => {
-      if (deleteTargetId) {
-        if (currentAudio && currentAudio.dataset.id === deleteTargetId) {
-          stopCurrentAudio();
-        }
-        await deleteRecording(deleteTargetId);
-        deleteTargetId = null;
-        $('modal-delete').classList.add('hidden');
-        renderRecords();
+    // --- RENDER & PLAY ---
+    function render() {
+      const tx = db.transaction('recs', 'readonly');
+      const store = tx.objectStore('recs');
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const list = document.getElementById('list');
+        list.innerHTML = '';
+        if(req.result.length === 0) return document.getElementById('empty').style.display = 'block';
+        document.getElementById('empty').style.display = 'none';
+
+        req.result.reverse().forEach(rec => {
+          const el = document.createElement('div');
+          el.className = 'card';
+          el.innerHTML = `
+            <button class="play-btn" onclick="play('${rec.id}')"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
+            <div class="info">
+              <div class="name" ondblclick="rename(this, '${rec.id}')">${rec.name}</div>
+              <div class="meta">${new Date(rec.date).toLocaleDateString()} • ${(rec.blob.size/1024).toFixed(1)} KB</div>
+            </div>
+            <button class="del-btn" onclick="del('${rec.id}')">🗑</button>
+          `;
+          list.appendChild(el);
+        });
+      };
+    }
+
+    window.play = (id) => {
+      if(currentAudio) { currentAudio.pause(); document.querySelectorAll('.play-btn').forEach(b=>b.classList.remove('playing')); }
+      const tx = db.transaction('recs', 'readonly');
+      const req = tx.objectStore('recs').get(id);
+      req.onsuccess = () => {
+        const url = URL.createObjectURL(req.result.blob);
+        currentAudio = new Audio(url);
+        currentAudio.play();
+        // Тут можно добавить визуализацию кнопки Play/Pause
+      };
+    };
+
+    window.del = (id) => {
+      if(confirm('Удалить?')) {
+        const tx = db.transaction('recs', 'readwrite');
+        tx.objectStore('recs').delete(id);
+        tx.oncomplete = render;
       }
     };
 
-    $('btn-cancel-delete').onclick = () => {
-      deleteTargetId = null;
-      $('modal-delete').classList.add('hidden');
-    };
-
-    $('modal-delete').onclick = (e) => {
-      if (e.target === $('modal-delete')) {
-        deleteTargetId = null;
-        $('modal-delete').classList.add('hidden');
+    window.rename = (el, id) => {
+      const newName = prompt('Новое название:', el.innerText);
+      if(newName) {
+        const tx = db.transaction('recs', 'readwrite');
+        const store = tx.objectStore('recs');
+        store.get(id).onsuccess = e => {
+          const data = e.target.result;
+          data.name = newName;
+          store.put(data);
+          tx.oncomplete = render;
+        };
       }
     };
-
-    // Инициализация
-    renderRecords();
   </script>
 </body>
 </html>
